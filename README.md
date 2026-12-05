@@ -1,1 +1,1 @@
-Simple Html file that is self explanatory.
+Seamless tile studio runs in your browser and tiles a selected image with any scale resolution or spacing over a coloured or transparent background. It is a simple HTML file that has very obvious controls so I wont explain them further.
