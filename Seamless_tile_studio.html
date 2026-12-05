@@ -1,0 +1,1965 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>4096×4096 Seamless Tile Studio</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+          colors: {
+            studio: {
+              950: '#09090b',
+              900: '#111114',
+              850: '#16161a',
+              800: '#1e1e24',
+              700: '#2b2b33',
+              600: '#3f3f4a',
+              accent: '#6366f1',
+              accentHover: '#4f46e5',
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    html, body {
+      height: 100vh;
+      height: 100dvh;
+      max-height: 100vh;
+      max-height: 100dvh;
+      overflow: hidden;
+      margin: 0;
+      padding: 0;
+    }
+
+    /* Custom scrollbar & high-visibility studio range inputs */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #111114;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #334155;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #475569;
+    }
+
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 24px;
+      background: transparent;
+      cursor: pointer;
+    }
+    input[type="range"]:focus {
+      outline: none;
+    }
+    input[type="range"]::-webkit-slider-runnable-track {
+      height: 8px;
+      border-radius: 999px;
+      background: var(--slider-bg, #2d3548);
+      border: 1px solid #475569;
+      box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.45);
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      margin-top: -7px;
+      background-color: #ffffff;
+      height: 20px;
+      width: 20px;
+      border-radius: 50%;
+      border: 3.5px solid #38bdf8;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.65), 0 0 0 1px rgba(15, 23, 42, 0.6);
+      transition: transform 0.12s ease, box-shadow 0.15s ease, border-color 0.15s ease;
+    }
+    input[type="range"]:hover::-webkit-slider-thumb,
+    input[type="range"]:active::-webkit-slider-thumb {
+      transform: scale(1.14);
+      border-color: #7dd3fc;
+      box-shadow: 0 0 0 5px rgba(56, 189, 248, 0.25), 0 3px 8px rgba(0, 0, 0, 0.75);
+    }
+
+    input[type="range"]::-moz-range-track {
+      height: 8px;
+      border-radius: 999px;
+      background: var(--slider-bg, #2d3548);
+      border: 1px solid #475569;
+      box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.45);
+    }
+    input[type="range"]::-moz-range-thumb {
+      background-color: #ffffff;
+      height: 20px;
+      width: 20px;
+      border-radius: 50%;
+      border: 3.5px solid #38bdf8;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.65);
+      transition: transform 0.12s ease, box-shadow 0.15s ease;
+    }
+    input[type="range"]:hover::-moz-range-thumb {
+      transform: scale(1.14);
+      box-shadow: 0 0 0 5px rgba(56, 189, 248, 0.25), 0 3px 8px rgba(0, 0, 0, 0.75);
+    }
+
+    /* Transparency checkerboard pattern behind artboard */
+    .checkerboard-bg {
+      background-color: #0e1015;
+      background-image:
+        linear-gradient(45deg, #161922 25%, transparent 25%),
+        linear-gradient(-45deg, #161922 25%, transparent 25%),
+        linear-gradient(45deg, transparent 75%, #161922 75%),
+        linear-gradient(-45deg, transparent 75%, #161922 75%);
+      background-size: 24px 24px;
+      background-position: 0 0, 0 12px, 12px -12px, -12px 0;
+    }
+
+    .artboard-checker {
+      background-color: #ffffff;
+      background-image:
+        linear-gradient(45deg, #e5e7eb 25%, transparent 25%),
+        linear-gradient(-45deg, #e5e7eb 25%, transparent 25%),
+        linear-gradient(45deg, transparent 75%, #e5e7eb 75%),
+        linear-gradient(-45deg, transparent 75%, #e5e7eb 75%);
+      background-size: 24px 24px;
+      background-position: 0 0, 0 12px, 12px -12px, -12px 0;
+    }
+
+    /* Hide number input arrows */
+    input[type="number"]::-webkit-inner-spin-button,
+    input[type="number"]::-webkit-outer-spin-button {
+      -webkit-appearance: none;
+      margin: 0;
+    }
+    input[type="number"] {
+      -moz-appearance: textfield;
+    }
+  </style>
+</head>
+<body class="bg-studio-950 text-zinc-100 font-sans antialiased flex flex-col select-none">
+
+  <!-- COMPACT TOP STUDIO BAR (48px) -->
+  <header class="h-12 px-4 bg-studio-900 border-b border-studio-800 flex items-center justify-between gap-3 shrink-0 z-30">
+    <!-- Brand + Live Metrics -->
+    <div class="flex items-center gap-3 min-w-0 overflow-x-auto whitespace-nowrap">
+      <div class="flex items-center gap-2 shrink-0">
+        <div class="w-7 h-7 rounded-lg bg-sky-500/20 border border-sky-400/40 flex items-center justify-center text-sky-400">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="3" width="7" height="7" rx="1"></rect>
+            <rect x="14" y="3" width="7" height="7" rx="1"></rect>
+            <rect x="14" y="14" width="7" height="7" rx="1"></rect>
+            <rect x="3" y="14" width="7" height="7" rx="1"></rect>
+          </svg>
+        </div>
+        <span class="text-sm font-semibold tracking-tight text-white">Seamless Tile Studio</span>
+        <span id="headerResolutionBadge" class="hidden sm:inline-block text-[11px] font-mono px-1.5 py-0.5 rounded bg-studio-800 text-sky-300 border border-studio-700">4096×4096</span>
+      </div>
+
+      <span class="text-studio-700">|</span>
+
+      <div class="flex items-center gap-3 text-xs">
+        <div>
+          <span class="text-zinc-400">Tiles:</span>
+          <span id="gridCountStat" class="font-mono font-medium text-sky-300">32 × 32 (1,024)</span>
+        </div>
+        <span class="hidden md:inline text-studio-700">|</span>
+        <div class="hidden md:block">
+          <span class="text-zinc-400">Pitch:</span>
+          <span id="pitchStat" class="font-mono text-zinc-200">128×128 px</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Right Viewport & Reset Controls -->
+    <div class="flex items-center gap-1.5 shrink-0">
+      <!-- Tile Repeat Preview Mode Switcher (1x1, 2x2 Seam Test, 3x3 Infinite) -->
+      <div class="flex items-center bg-studio-950 p-0.5 rounded-lg border border-studio-700" title="Preview how the 4096×4096 canvas tiles across edges">
+        <button data-repeat="1" class="repeat-btn px-2 py-1 rounded-md text-xs font-mono bg-sky-500 text-slate-950 font-semibold transition">1×1</button>
+        <button data-repeat="2" class="repeat-btn px-2 py-1 rounded-md text-xs font-mono text-zinc-300 hover:text-white transition">2×2 Seam</button>
+        <button data-repeat="3" class="repeat-btn px-2 py-1 rounded-md text-xs font-mono text-zinc-300 hover:text-white transition">3×3 Tile</button>
+      </div>
+
+      <!-- Inspect Seam Junction Button -->
+      <button id="inspectSeamBtn" title="Zoom 100% directly onto the 4-corner seam intersection" class="px-2.5 py-1 rounded-md text-xs font-medium bg-amber-500/15 hover:bg-amber-500/25 text-amber-300 border border-amber-400/40 transition flex items-center gap-1.5">
+        <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <circle cx="12" cy="12" r="7"></circle>
+          <line x1="12" y1="2" x2="12" y2="22"></line>
+          <line x1="2" y1="12" x2="22" y2="12"></line>
+        </svg>
+        <span class="hidden xl:inline">Inspect Seam</span>
+      </button>
+
+      <!-- Seam Lines Toggle -->
+      <button id="toggleSeamLinesBtn" title="Toggle dashed seam lines between 4096×4096 repeats" class="px-2 py-1 rounded-md text-xs font-medium bg-studio-800 hover:bg-studio-700 text-zinc-300 border border-studio-700 transition flex items-center gap-1">
+        <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-dasharray="3 3">
+          <rect x="3" y="3" width="18" height="18" rx="1"></rect>
+          <line x1="12" y1="3" x2="12" y2="21"></line>
+          <line x1="3" y1="12" x2="21" y2="12"></line>
+        </svg>
+        <span class="hidden lg:inline">Seams</span>
+      </button>
+
+      <button id="toggleGuidesBtn" title="Toggle Lattice Grid Overlay" class="px-2 py-1 rounded-md text-xs font-medium bg-studio-800 hover:bg-studio-700 text-zinc-300 border border-studio-700 transition flex items-center gap-1">
+        <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M3 3h18v18H3z"></path>
+          <path d="M12 3v18"></path>
+          <path d="M3 12h18"></path>
+        </svg>
+        <span class="hidden xl:inline">Lattice</span>
+      </button>
+
+      <div class="h-4 w-[1px] bg-studio-700 mx-0.5"></div>
+
+      <!-- Zoom Controls -->
+      <div class="flex items-center gap-1">
+        <button data-zoom="fit" class="zoom-btn px-2 py-1 rounded-md text-xs font-mono bg-sky-500 text-slate-950 font-semibold border border-sky-400 transition">Fit</button>
+        <button data-zoom="0.25" class="zoom-btn px-2 py-1 rounded-md text-xs font-mono bg-studio-800 hover:bg-studio-700 text-zinc-300 border border-studio-700 transition">25%</button>
+        <button data-zoom="0.5" class="zoom-btn px-2 py-1 rounded-md text-xs font-mono bg-studio-800 hover:bg-studio-700 text-zinc-300 border border-studio-700 transition">50%</button>
+        <button data-zoom="1" class="zoom-btn px-2 py-1 rounded-md text-xs font-mono bg-studio-800 hover:bg-studio-700 text-zinc-300 border border-studio-700 transition">100%</button>
+      </div>
+
+      <div class="h-4 w-[1px] bg-studio-700 mx-0.5"></div>
+
+      <button id="resetBtn" title="Reset All Settings to Defaults" class="px-2.5 py-1 rounded-md text-xs font-medium bg-studio-800 hover:bg-studio-700 text-zinc-300 border border-studio-700 transition">
+        Reset
+      </button>
+    </div>
+  </header>
+
+  <!-- MAIN WORKSPACE -->
+  <div class="flex-1 flex flex-col md:flex-row min-h-0 overflow-hidden">
+
+    <!-- LEFT SIDEBAR CONTROLS -->
+    <aside class="w-full md:w-[375px] lg:w-[400px] h-[46%] md:h-full bg-studio-900 border-b md:border-b-0 md:border-r border-studio-800 flex flex-col shrink-0 z-20">
+      <div class="flex-1 overflow-y-auto p-4 space-y-5">
+
+        <!-- SECTION 1: CANVAS COLOR -->
+        <section class="space-y-2.5">
+          <h2 class="text-xs font-semibold uppercase tracking-wider text-zinc-300 flex items-center gap-1.5">
+            <svg class="w-3.5 h-3.5 text-sky-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <circle cx="13.5" cy="6.5" r=".5"></circle>
+              <circle cx="17.5" cy="10.5" r=".5"></circle>
+              <circle cx="8.5" cy="7.5" r=".5"></circle>
+              <circle cx="6.5" cy="12.5" r=".5"></circle>
+              <path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.965 6.012 17.461 2 12 2z"></path>
+            </svg>
+            Canvas Color
+          </h2>
+
+          <div class="p-2.5 rounded-lg bg-studio-850 border border-studio-700/80 space-y-2.5">
+            <div class="flex items-center justify-between">
+              <div class="flex items-center gap-2">
+                <input type="color" id="bgColorPicker" value="#ffffff" class="w-7 h-7 rounded cursor-pointer bg-transparent border-0 p-0" />
+                <div>
+                  <span class="text-xs font-medium text-zinc-100 block">Canvas Background</span>
+                  <span id="bgHexLabel" class="text-[10px] font-mono text-zinc-400">#FFFFFF (Pure White)</span>
+                </div>
+              </div>
+              <div class="flex items-center gap-1.5">
+                <button type="button" data-bg="#ffffff" title="Pure White" class="bg-swatch w-5 h-5 rounded border border-zinc-500 bg-white"></button>
+                <button type="button" data-bg="#f1f5f9" title="Soft Gray" class="bg-swatch w-5 h-5 rounded border border-zinc-500 bg-slate-100"></button>
+                <button type="button" data-bg="#000000" title="Pure Black" class="bg-swatch w-5 h-5 rounded border border-zinc-500 bg-black"></button>
+                <button type="button" data-bg="transparent" title="Transparent" class="bg-swatch w-5 h-5 rounded border border-zinc-500 artboard-checker"></button>
+              </div>
+            </div>
+
+            <hr class="border-studio-800" />
+
+            <!-- Custom Canvas Resolution (Width x Height) -->
+            <div class="space-y-2">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-medium text-zinc-100">Canvas Resolution</span>
+                <button type="button" id="linkCanvasResBtn" title="Lock Square / Aspect Ratio" class="px-2 py-0.5 rounded-md text-[10px] font-medium flex items-center gap-1 bg-sky-500/20 text-sky-300 border border-sky-400/40 transition">
+                  <svg class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path>
+                    <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path>
+                  </svg>
+                  <span id="linkCanvasResLabel">1:1 Locked</span>
+                </button>
+              </div>
+
+              <div class="grid grid-cols-[1fr_auto_1fr] items-center gap-1.5">
+                <div class="flex items-center justify-between bg-studio-900 border border-studio-600 rounded-md px-2 py-1">
+                  <span class="text-[10px] font-mono text-zinc-400">W</span>
+                  <input type="number" id="canvasWidthInput" min="64" max="8192" step="1" value="4096" class="w-16 bg-transparent text-right font-mono text-xs text-white focus:outline-none" />
+                  <span class="text-[10px] text-zinc-500 ml-0.5">px</span>
+                </div>
+                <button type="button" id="swapCanvasResBtn" title="Swap Width & Height" class="p-1.5 rounded-md bg-studio-800 hover:bg-studio-700 text-zinc-300 border border-studio-700 transition">
+                  <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <polyline points="17 1 21 5 17 9"></polyline>
+                    <path d="M3 11V9a4 4 0 0 1 4-4h14"></path>
+                    <polyline points="7 23 3 19 7 15"></polyline>
+                    <path d="M21 13v2a4 4 0 0 1-4 4H3"></path>
+                  </svg>
+                </button>
+                <div class="flex items-center justify-between bg-studio-900 border border-studio-600 rounded-md px-2 py-1">
+                  <span class="text-[10px] font-mono text-zinc-400">H</span>
+                  <input type="number" id="canvasHeightInput" min="64" max="8192" step="1" value="4096" class="w-16 bg-transparent text-right font-mono text-xs text-white focus:outline-none" />
+                  <span class="text-[10px] text-zinc-500 ml-0.5">px</span>
+                </div>
+              </div>
+
+              <div class="flex items-center gap-1 flex-wrap">
+                <span class="text-[10px] text-zinc-400">Presets:</span>
+                <button type="button" data-cw="512" data-ch="512" class="canvas-preset px-1.5 py-0.5 rounded bg-studio-800 hover:bg-studio-700 text-[10px] font-mono text-zinc-200 border border-studio-700">512</button>
+                <button type="button" data-cw="1024" data-ch="1024" class="canvas-preset px-1.5 py-0.5 rounded bg-studio-800 hover:bg-studio-700 text-[10px] font-mono text-zinc-200 border border-studio-700">1024</button>
+                <button type="button" data-cw="2048" data-ch="2048" class="canvas-preset px-1.5 py-0.5 rounded bg-studio-800 hover:bg-studio-700 text-[10px] font-mono text-zinc-200 border border-studio-700">2048</button>
+                <button type="button" data-cw="4096" data-ch="4096" class="canvas-preset px-1.5 py-0.5 rounded bg-studio-800 hover:bg-studio-700 text-[10px] font-mono text-zinc-200 border border-studio-700">4096</button>
+                <button type="button" data-cw="1920" data-ch="1080" class="canvas-preset px-1.5 py-0.5 rounded bg-studio-800 hover:bg-studio-700 text-[10px] font-mono text-zinc-200 border border-studio-700">1920×1080</button>
+                <button type="button" data-cw="3840" data-ch="2160" class="canvas-preset px-1.5 py-0.5 rounded bg-studio-800 hover:bg-studio-700 text-[10px] font-mono text-zinc-200 border border-studio-700">4K UHD</button>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <hr class="border-studio-800" />
+
+        <!-- SECTION 2: SOURCE TILE UPLOAD -->
+        <section class="space-y-2.5">
+          <div class="flex items-center justify-between">
+            <h2 class="text-xs font-semibold uppercase tracking-wider text-zinc-300 flex items-center gap-1.5">
+              <svg class="w-3.5 h-3.5 text-sky-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <rect x="3" y="3" width="18" height="18" rx="2"></rect>
+                <circle cx="8.5" cy="8.5" r="1.5"></circle>
+                <polyline points="21 15 16 10 5 21"></polyline>
+              </svg>
+              Source Tile Image
+            </h2>
+            <span id="sourceDimensionsBadge" class="text-[11px] font-mono px-2 py-0.5 rounded bg-studio-800 text-zinc-300 border border-studio-700">128 × 128 px</span>
+          </div>
+
+          <div id="dropZone" class="group relative rounded-xl border border-dashed border-studio-600 hover:border-sky-400 bg-studio-850/80 hover:bg-studio-800/80 p-2.5 transition cursor-pointer flex items-center gap-3">
+            <input type="file" id="imageUpload" accept="image/png,image/jpeg,image/webp,image/svg+xml" class="hidden" />
+            
+            <div class="w-12 h-12 rounded-lg artboard-checker border border-studio-600 flex items-center justify-center overflow-hidden shrink-0 shadow-inner">
+              <img id="spriteThumb" alt="Tile Sprite Preview" class="w-full h-full object-contain" />
+            </div>
+
+            <div class="flex-1 min-w-0">
+              <p id="fileNameLabel" class="text-xs font-medium text-zinc-100 truncate">Geometric Crest (128×128)</p>
+              <p class="text-[11px] text-zinc-400">Click or drop PNG, SVG, WebP, JPG</p>
+              <div class="mt-1 flex items-center gap-1.5 flex-wrap">
+                <span class="text-[10px] text-zinc-500">Samples:</span>
+                <button type="button" data-sample="crest" class="sample-btn px-1.5 py-0.5 rounded bg-studio-800 hover:bg-studio-700 text-[10px] text-sky-300 border border-studio-700">Crest</button>
+                <button type="button" data-sample="gem" class="sample-btn px-1.5 py-0.5 rounded bg-studio-800 hover:bg-studio-700 text-[10px] text-sky-300 border border-studio-700">Pixel Gem</button>
+                <button type="button" data-sample="leaf" class="sample-btn px-1.5 py-0.5 rounded bg-studio-800 hover:bg-studio-700 text-[10px] text-sky-300 border border-studio-700">Botanical</button>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <hr class="border-studio-800" />
+
+        <!-- SECTION 3: GRID PATTERN & SPACING -->
+        <section class="space-y-3.5">
+          <div class="flex items-center justify-between">
+            <h2 class="text-xs font-semibold uppercase tracking-wider text-zinc-300 flex items-center gap-1.5">
+              <svg class="w-3.5 h-3.5 text-sky-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <polygon points="12 2 22 12 12 22 2 12 12 2"></polygon>
+              </svg>
+              Grid Pattern & Spacing
+            </h2>
+
+            <!-- Link X/Y Spacing Toggle -->
+            <button type="button" id="linkSpacingBtn" title="Link Horizontal and Vertical Spacing" class="px-2 py-0.5 rounded-md text-[11px] font-medium flex items-center gap-1 bg-sky-500/20 text-sky-300 border border-sky-400/40 transition">
+              <svg class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path>
+                <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path>
+              </svg>
+              <span id="linkLabel">Linked X/Y</span>
+            </button>
+          </div>
+
+          <!-- Segmented Grid Mode Toggle -->
+          <div class="grid grid-cols-2 gap-1.5 p-1 rounded-xl bg-studio-950 border border-studio-800">
+            <button type="button" id="modeSquareBtn" class="py-2 px-3 rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 bg-sky-500 text-slate-950 shadow transition">
+              <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                <rect x="3" y="3" width="7" height="7"></rect>
+                <rect x="14" y="3" width="7" height="7"></rect>
+                <rect x="3" y="14" width="7" height="7"></rect>
+                <rect x="14" y="14" width="7" height="7"></rect>
+              </svg>
+              Square Grid
+            </button>
+            <button type="button" id="modeDiamondBtn" class="py-2 px-3 rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 text-zinc-300 hover:text-white hover:bg-studio-800/70 transition">
+              <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                <polygon points="12 3 21 12 12 21 3 12 12 3"></polygon>
+              </svg>
+              Diamond Grid
+            </button>
+          </div>
+
+          <!-- Diamond Mode Sub-Options (Visible only in Diamond Mode) -->
+          <div id="diamondOptionsPanel" class="hidden space-y-2.5 p-3 rounded-xl bg-sky-950/30 border border-sky-500/30">
+            <label class="flex items-center justify-between cursor-pointer">
+              <div>
+                <span class="text-xs font-medium text-sky-100 block">Rotate Tiles 45° to Match Lattice</span>
+                <span class="text-[10px] text-sky-300/80">Aligns tile edges diagonally with diamond cells</span>
+              </div>
+              <input type="checkbox" id="diamondAlignRotateToggle" class="w-4 h-4 accent-sky-400 rounded cursor-pointer" />
+            </label>
+
+            <div class="space-y-1 pt-1">
+              <div class="flex items-center justify-between text-xs">
+                <label for="diamondRatioSlider" class="text-sky-100 font-medium">Diamond Aspect Ratio</label>
+                <div class="flex items-center bg-studio-900 border border-studio-700 rounded-md px-1.5 py-0.5">
+                  <input type="number" id="diamondRatioInput" min="25" max="150" step="1" value="50" class="w-11 bg-transparent text-right font-mono text-xs text-white focus:outline-none" />
+                  <span class="text-[10px] text-zinc-400 ml-1">%</span>
+                </div>
+              </div>
+              <input type="range" id="diamondRatioSlider" min="25" max="150" step="1" value="50" />
+            </div>
+          </div>
+
+          <!-- Horizontal Gap (X Spacing): -512 to +4096 -->
+          <div class="space-y-1">
+            <div class="flex items-center justify-between text-xs">
+              <label for="gapXSlider" class="text-zinc-200 font-medium">Spacing X (Horizontal Gap)</label>
+              <div class="flex items-center gap-1.5">
+                <span id="pitchXReadout" class="text-[10px] font-mono text-zinc-400">Pitch: 128px</span>
+                <div class="flex items-center bg-studio-800 border border-studio-600 rounded-md px-1.5 py-0.5">
+                  <input type="number" id="gapXInput" min="-512" max="4096" step="1" value="0" class="w-13 bg-transparent text-right font-mono text-xs text-white focus:outline-none" />
+                  <span class="text-[10px] text-zinc-400 ml-1">px</span>
+                </div>
+              </div>
+            </div>
+            <input type="range" id="gapXSlider" min="-512" max="4096" step="1" value="0" />
+          </div>
+
+          <!-- Vertical Gap (Y Spacing): -512 to +4096 -->
+          <div class="space-y-1">
+            <div class="flex items-center justify-between text-xs">
+              <label for="gapYSlider" class="text-zinc-200 font-medium">Spacing Y (Vertical Gap)</label>
+              <div class="flex items-center gap-1.5">
+                <span id="pitchYReadout" class="text-[10px] font-mono text-zinc-400">Pitch: 128px</span>
+                <div class="flex items-center bg-studio-800 border border-studio-600 rounded-md px-1.5 py-0.5">
+                  <input type="number" id="gapYInput" min="-512" max="4096" step="1" value="0" class="w-13 bg-transparent text-right font-mono text-xs text-white focus:outline-none" />
+                  <span class="text-[10px] text-zinc-400 ml-1">px</span>
+                </div>
+              </div>
+            </div>
+            <input type="range" id="gapYSlider" min="-512" max="4096" step="1" value="0" />
+          </div>
+
+          <!-- Quick Spacing Presets -->
+          <div class="flex flex-wrap items-center gap-1.5">
+            <span class="text-[10px] text-zinc-400">Gaps:</span>
+            <button type="button" data-gap="-32" class="gap-preset px-2 py-0.5 rounded bg-studio-800 hover:bg-studio-700 text-[10px] font-mono text-zinc-200 border border-studio-700">-32px</button>
+            <button type="button" data-gap="0" class="gap-preset px-2 py-0.5 rounded bg-studio-800 hover:bg-studio-700 text-[10px] font-mono text-zinc-200 border border-studio-700">0px</button>
+            <button type="button" data-gap="64" class="gap-preset px-2 py-0.5 rounded bg-studio-800 hover:bg-studio-700 text-[10px] font-mono text-zinc-200 border border-studio-700">+64px</button>
+            <button type="button" data-gap="128" class="gap-preset px-2 py-0.5 rounded bg-studio-800 hover:bg-studio-700 text-[10px] font-mono text-zinc-200 border border-studio-700">+128px</button>
+            <button type="button" data-gap="512" class="gap-preset px-2 py-0.5 rounded bg-studio-800 hover:bg-studio-700 text-[10px] font-mono text-zinc-200 border border-studio-700">+512px</button>
+            <button type="button" data-gap="1024" class="gap-preset px-2 py-0.5 rounded bg-studio-800 hover:bg-studio-700 text-[10px] font-mono text-zinc-200 border border-studio-700">+1024px</button>
+          </div>
+
+          <!-- Row / Brick Stagger Offset: -100% to +100% -->
+          <div id="brickControlGroup" class="space-y-1 pt-0.5">
+            <div class="flex items-center justify-between text-xs">
+              <label for="brickSlider" class="text-zinc-200 font-medium">Row / Brick Stagger Offset</label>
+              <div class="flex items-center bg-studio-800 border border-studio-600 rounded-md px-1.5 py-0.5">
+                <input type="number" id="brickInput" min="-100" max="100" step="1" value="0" class="w-11 bg-transparent text-right font-mono text-xs text-white focus:outline-none" />
+                <span class="text-[10px] text-zinc-400 ml-1">%</span>
+              </div>
+            </div>
+            <input type="range" id="brickSlider" min="-100" max="100" step="1" value="0" />
+          </div>
+
+          <!-- Pattern Origin Offset X & Y: -2048 to +2048 -->
+          <div class="space-y-2 pt-0.5">
+            <div class="space-y-1">
+              <div class="flex items-center justify-between text-xs">
+                <label for="offsetXSlider" class="text-zinc-300 font-medium">Pattern Origin X</label>
+                <div class="flex items-center bg-studio-800 border border-studio-600 rounded-md px-1.5 py-0.5">
+                  <input type="number" id="offsetXInput" min="-2048" max="2048" step="1" value="0" class="w-13 bg-transparent text-right font-mono text-xs text-white focus:outline-none" />
+                  <span class="text-[10px] text-zinc-400 ml-1">px</span>
+                </div>
+              </div>
+              <input type="range" id="offsetXSlider" min="-2048" max="2048" step="1" value="0" />
+            </div>
+
+            <div class="space-y-1">
+              <div class="flex items-center justify-between text-xs">
+                <label for="offsetYSlider" class="text-zinc-300 font-medium">Pattern Origin Y</label>
+                <div class="flex items-center bg-studio-800 border border-studio-600 rounded-md px-1.5 py-0.5">
+                  <input type="number" id="offsetYInput" min="-2048" max="2048" step="1" value="0" class="w-13 bg-transparent text-right font-mono text-xs text-white focus:outline-none" />
+                  <span class="text-[10px] text-zinc-400 ml-1">px</span>
+                </div>
+              </div>
+              <input type="range" id="offsetYSlider" min="-2048" max="2048" step="1" value="0" />
+            </div>
+          </div>
+        </section>
+
+        <hr class="border-studio-800" />
+
+        <!-- SECTION 4: CANVAS & SEAMLESS VERIFICATION -->
+        <section class="space-y-3">
+          <h2 class="text-xs font-semibold uppercase tracking-wider text-zinc-300 flex items-center gap-1.5">
+            <svg class="w-3.5 h-3.5 text-sky-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <circle cx="12" cy="12" r="3"></circle>
+              <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+            </svg>
+            Canvas & Seamless Verification
+          </h2>
+
+          <!-- Live Mathematical Seamless Continuity Card -->
+          <div id="seamlessStatusCard" class="p-3 rounded-xl bg-emerald-950/35 border border-emerald-500/40 space-y-2 transition">
+            <div class="flex items-start justify-between gap-2">
+              <div class="flex items-center gap-2">
+                <span id="seamlessDot" class="w-2.5 h-2.5 rounded-full bg-emerald-400 shrink-0 mt-0.5"></span>
+                <div>
+                  <span id="seamlessStatusTitle" class="text-xs font-semibold text-emerald-200 block">Exact Seamless Loop (4096 ÷ Pitch)</span>
+                  <span id="seamlessStatusDesc" class="text-[10px] text-emerald-300/80 block">32 × 32 exact integer repeats across 4096px</span>
+                </div>
+              </div>
+            </div>
+            <div class="flex items-center gap-1.5 pt-0.5">
+              <button type="button" id="snapSeamlessBtn" class="flex-1 py-1.5 px-2.5 rounded-lg bg-studio-800 hover:bg-studio-700 text-xs font-medium text-sky-300 border border-studio-600 transition">
+                Snap Pitch to Canvas
+              </button>
+              <button type="button" id="sidebarSeamPreviewBtn" class="py-1.5 px-2.5 rounded-lg bg-amber-500/15 hover:bg-amber-500/25 text-xs font-medium text-amber-300 border border-amber-400/40 transition">
+                2×2 View
+              </button>
+            </div>
+          </div>
+
+          <label class="flex items-center justify-between p-2.5 rounded-lg bg-studio-850 border border-studio-700/80 cursor-pointer hover:border-studio-600 transition">
+            <div>
+              <span class="text-xs font-medium text-zinc-100 block">Smooth Interpolation</span>
+              <span class="text-[10px] text-zinc-400">Disable for crisp nearest-neighbor pixel art</span>
+            </div>
+            <input type="checkbox" id="smoothingToggle" checked class="w-4 h-4 accent-sky-400 rounded cursor-pointer" />
+          </label>
+        </section>
+
+        <hr class="border-studio-800" />
+
+        <!-- SECTION 5: TILE SIZE, ROTATION & OPACITY -->
+        <section class="space-y-3.5">
+          <h2 class="text-xs font-semibold uppercase tracking-wider text-zinc-300 flex items-center gap-1.5">
+            <svg class="w-3.5 h-3.5 text-sky-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"></path>
+            </svg>
+            Tile Size, Rotation & Opacity
+          </h2>
+
+          <!-- Tile Size: 4px to 4096px -->
+          <div class="space-y-1">
+            <div class="flex items-center justify-between text-xs">
+              <label for="tileSizeSlider" class="text-zinc-200 font-medium">Tile Size (Long Edge)</label>
+              <div class="flex items-center gap-1.5">
+                <span id="tileScalePct" class="text-[11px] font-mono text-zinc-400">(100%)</span>
+                <div class="flex items-center bg-studio-800 border border-studio-600 rounded-md px-1.5 py-0.5">
+                  <input type="number" id="tileSizeInput" min="4" max="4096" step="1" value="128" class="w-13 bg-transparent text-right font-mono text-xs text-white focus:outline-none" />
+                  <span class="text-[10px] text-zinc-400 ml-1">px</span>
+                </div>
+              </div>
+            </div>
+            <input type="range" id="tileSizeSlider" min="4" max="4096" step="1" value="128" />
+            <div class="flex items-center gap-1.5 pt-0.5 flex-wrap">
+              <span class="text-[10px] text-zinc-400">Presets:</span>
+              <button type="button" id="nativeSizePresetBtn" class="px-2 py-0.5 rounded bg-sky-500/20 hover:bg-sky-500/30 text-[10px] font-mono text-sky-300 border border-sky-400/40">1:1 Native</button>
+              <button type="button" data-size="32" class="size-preset px-2 py-0.5 rounded bg-studio-800 hover:bg-studio-700 text-[10px] font-mono text-zinc-200 border border-studio-700">32</button>
+              <button type="button" data-size="64" class="size-preset px-2 py-0.5 rounded bg-studio-800 hover:bg-studio-700 text-[10px] font-mono text-zinc-200 border border-studio-700">64</button>
+              <button type="button" data-size="128" class="size-preset px-2 py-0.5 rounded bg-studio-800 hover:bg-studio-700 text-[10px] font-mono text-zinc-200 border border-studio-700">128</button>
+              <button type="button" data-size="256" class="size-preset px-2 py-0.5 rounded bg-studio-800 hover:bg-studio-700 text-[10px] font-mono text-zinc-200 border border-studio-700">256</button>
+              <button type="button" data-size="512" class="size-preset px-2 py-0.5 rounded bg-studio-800 hover:bg-studio-700 text-[10px] font-mono text-zinc-200 border border-studio-700">512</button>
+              <button type="button" data-size="1024" class="size-preset px-2 py-0.5 rounded bg-studio-800 hover:bg-studio-700 text-[10px] font-mono text-zinc-200 border border-studio-700">1024</button>
+            </div>
+          </div>
+
+          <!-- Rotation: -360 to +360 -->
+          <div class="space-y-1">
+            <div class="flex items-center justify-between text-xs">
+              <label for="rotationSlider" class="text-zinc-200 font-medium">Tile Rotation</label>
+              <div class="flex items-center bg-studio-800 border border-studio-600 rounded-md px-1.5 py-0.5">
+                <input type="number" id="rotationInput" min="-360" max="360" step="1" value="0" class="w-12 bg-transparent text-right font-mono text-xs text-white focus:outline-none" />
+                <span class="text-[10px] text-zinc-400 ml-1">°</span>
+              </div>
+            </div>
+            <input type="range" id="rotationSlider" min="-360" max="360" step="1" value="0" />
+            <div class="flex items-center gap-1.5 pt-0.5">
+              <span class="text-[10px] text-zinc-400">Angles:</span>
+              <button type="button" data-rot="0" class="rot-preset px-2 py-0.5 rounded bg-studio-800 hover:bg-studio-700 text-[10px] font-mono text-zinc-200 border border-studio-700">0°</button>
+              <button type="button" data-rot="45" class="rot-preset px-2 py-0.5 rounded bg-studio-800 hover:bg-studio-700 text-[10px] font-mono text-zinc-200 border border-studio-700">45°</button>
+              <button type="button" data-rot="90" class="rot-preset px-2 py-0.5 rounded bg-studio-800 hover:bg-studio-700 text-[10px] font-mono text-zinc-200 border border-studio-700">90°</button>
+              <button type="button" data-rot="180" class="rot-preset px-2 py-0.5 rounded bg-studio-800 hover:bg-studio-700 text-[10px] font-mono text-zinc-200 border border-studio-700">180°</button>
+            </div>
+          </div>
+
+          <!-- Rotation Pattern Mode -->
+          <div class="space-y-1.5">
+            <div class="flex items-center justify-between text-xs">
+              <label for="rotationMode" class="text-zinc-200 font-medium">Rotation Pattern</label>
+              <button type="button" id="reseedBtn" class="hidden text-[11px] text-sky-400 hover:text-sky-300 font-medium flex items-center gap-1">
+                <svg class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <polyline points="16 3 21 3 21 8"></polyline>
+                  <line x1="4" y1="20" x2="21" y2="3"></line>
+                  <polyline points="21 16 21 21 16 21"></polyline>
+                </svg>
+                New Seed
+              </button>
+            </div>
+            <select id="rotationMode" class="w-full bg-studio-800 border border-studio-600 rounded-lg px-2.5 py-1.5 text-xs text-zinc-100 focus:outline-none focus:border-sky-400">
+              <option value="uniform">Uniform (All tiles same angle)</option>
+              <option value="alt90">Checkerboard +90° Alternating</option>
+              <option value="alt180">Checkerboard 180° Flip</option>
+              <option value="random90">Random Seeded 90° Steps</option>
+              <option value="randomFree">Random Seeded Any Angle</option>
+            </select>
+          </div>
+
+          <!-- Tile Opacity: 5% to 100% -->
+          <div class="space-y-1">
+            <div class="flex items-center justify-between text-xs">
+              <label for="opacitySlider" class="text-zinc-200 font-medium">Tile Opacity</label>
+              <div class="flex items-center bg-studio-800 border border-studio-600 rounded-md px-1.5 py-0.5">
+                <input type="number" id="opacityInput" min="5" max="100" step="1" value="100" class="w-11 bg-transparent text-right font-mono text-xs text-white focus:outline-none" />
+                <span class="text-[10px] text-zinc-400 ml-1">%</span>
+              </div>
+            </div>
+            <input type="range" id="opacitySlider" min="5" max="100" step="1" value="100" />
+          </div>
+        </section>
+      </div>
+
+      <!-- Sticky Bottom Export Footer -->
+      <div class="p-3.5 border-t border-studio-800 bg-studio-900 shrink-0">
+        <button id="exportBtn" class="w-full py-2.5 px-4 rounded-xl bg-sky-500 hover:bg-sky-400 active:bg-sky-600 text-slate-950 font-bold text-sm shadow-lg shadow-sky-500/20 transition flex items-center justify-center gap-2 cursor-pointer">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+            <polyline points="7 10 12 15 17 10"></polyline>
+            <line x1="12" y1="15" x2="12" y2="3"></line>
+          </svg>
+          <span id="exportBtnText">Export 4096×4096 PNG</span>
+        </button>
+      </div>
+    </aside>
+
+    <!-- RIGHT VIEWPORT AREA (Viewport-sized interactive preview canvas backed by 4096x4096 export canvas) -->
+    <main id="viewportContainer" class="flex-1 h-[54%] md:h-full relative overflow-hidden checkerboard-bg cursor-grab active:cursor-grabbing">
+      <canvas id="previewCanvas" class="w-full h-full block"></canvas>
+
+      <!-- Bottom-Right Zoom & Pan Hint Pill -->
+      <div class="absolute bottom-3 right-3 px-3 py-1.5 rounded-full bg-studio-900/90 backdrop-blur border border-studio-700/80 text-[11px] text-zinc-200 font-mono flex items-center gap-2 shadow-lg pointer-events-none">
+        <span id="zoomReadout">Fit (18%)</span>
+        <span class="text-studio-600">•</span>
+        <span class="text-zinc-400 font-sans">Scroll to zoom · Drag to pan</span>
+      </div>
+
+      <!-- Toast Notification -->
+      <div id="toast" class="pointer-events-none opacity-0 translate-y-2 transition-all duration-200 absolute bottom-14 left-1/2 -translate-x-1/2 px-4 py-2 rounded-xl bg-studio-900/95 border border-sky-400/50 text-xs font-medium text-white shadow-2xl flex items-center gap-2">
+        <span class="w-2 h-2 rounded-full bg-sky-400"></span>
+        <span id="toastMessage">Ready</span>
+      </div>
+    </main>
+
+  </div>
+
+  <script>
+    /**
+     * Seamless Texture & Tile Generator Engine
+     * Uses an offscreen master canvas for 100% lossless full-res rendering & export,
+     * paired with a viewport-locked preview canvas so the DOM never elongates vertically.
+     */
+    const DEFAULT_CANVAS_SIZE = 4096;
+
+    // Application State
+    const state = {
+      canvasWidth: DEFAULT_CANVAS_SIZE,
+      canvasHeight: DEFAULT_CANVAS_SIZE,
+      linkCanvasRes: true,
+      sourceWidth: 128,
+      sourceHeight: 128,
+      repeatPreview: 1,          // 1 = Single Canvas, 2 = 2x2 Seam Test, 3 = 3x3 Infinite Repeat
+      showSeamLines: true,       // Draw dashed boundary lines between repeated tiles
+      gridMode: 'square',        // 'square' | 'diamond'
+      diamondAlignRotate: false, // Rotate tiles +45deg in diamond mode
+      diamondAspect: 50,         // Vertical compression % in diamond mode
+      tileSize: 128,
+      gapX: 0,
+      gapY: 0,
+      linkSpacing: true,
+      rotation: 0,
+      rotationMode: 'uniform',
+      rotationSeed: 42,
+      brickShift: 0,
+      offsetX: 0,
+      offsetY: 0,
+      tileOpacity: 100,
+      seamlessWrap: false,
+      smoothing: true,
+      bgColor: '#ffffff',
+      transparentBg: false,
+      showGuides: false,
+      zoomMode: 'fit',
+      scale: 0.18,
+      panX: 0,
+      panY: 0,
+      isDragging: false,
+      dragStartX: 0,
+      dragStartY: 0
+    };
+
+    // Cached layout metrics for grid overlay
+    let lastLayoutMetrics = {
+      pitchX: 128,
+      pitchY: 128,
+      rowStepY: 128,
+      staggerPx: 0,
+      halfW: 64,
+      halfH: 64
+    };
+
+    // Offscreen Master Canvas & Viewport Preview Canvas
+    const masterCanvas = document.createElement('canvas');
+    masterCanvas.width = state.canvasWidth;
+    masterCanvas.height = state.canvasHeight;
+    const mCtx = masterCanvas.getContext('2d');
+
+    const previewCanvas = document.getElementById('previewCanvas');
+    const pCtx = previewCanvas.getContext('2d');
+    const viewportContainer = document.getElementById('viewportContainer');
+    const dropZone = document.getElementById('dropZone');
+    const imageUpload = document.getElementById('imageUpload');
+    const spriteThumb = document.getElementById('spriteThumb');
+
+    let sourceImage = null;
+    let renderScheduled = false;
+
+    function scheduleRender() {
+      if (renderScheduled) return;
+      renderScheduled = true;
+      requestAnimationFrame(() => {
+        renderScheduled = false;
+        renderMasterCanvas();
+        drawPreviewViewport();
+      });
+    }
+
+    /**
+     * Updates the dynamic progress gradient on high-visibility range sliders.
+     */
+    function updateSliderVisualFill(slider) {
+      if (!slider) return;
+      const min = parseFloat(slider.min) || 0;
+      const max = parseFloat(slider.max) || 100;
+      const val = parseFloat(slider.value) || 0;
+      const pct = Math.min(100, Math.max(0, ((val - min) / (max - min)) * 100));
+      slider.style.setProperty(
+        '--slider-bg',
+        `linear-gradient(to right, #38bdf8 0%, #6366f1 ${pct}%, #2d3548 ${pct}%, #2d3548 100%)`
+      );
+    }
+
+    function refreshAllSliderFills() {
+      document.querySelectorAll('input[type="range"]').forEach(updateSliderVisualFill);
+    }
+
+    /**
+     * Deterministic hash for reproducible random tile rotations.
+     */
+    function seededRandom(col, row, seed) {
+      let h = Math.imul(col ^ seed, 374761393) + Math.imul(row ^ (seed * 13), 668265263);
+      h = Math.imul(h ^ (h >>> 13), 1274126177);
+      return ((h ^ (h >>> 16)) >>> 0) / 4294967295;
+    }
+
+    /**
+     * Calculates rotation in radians for a tile at (col, row).
+     */
+    function getTileRotationRad(col, row) {
+      let deg = state.rotation;
+      if (state.gridMode === 'diamond' && state.diamondAlignRotate) {
+        deg += 45;
+      }
+      const parity = Math.abs(col + row) % 2;
+      switch (state.rotationMode) {
+        case 'alt90':
+          if (parity === 1) deg += 90;
+          break;
+        case 'alt180':
+          if (parity === 1) deg += 180;
+          break;
+        case 'random90':
+          deg += Math.floor(seededRandom(col, row, state.rotationSeed) * 4) * 90;
+          break;
+        case 'randomFree':
+          deg += seededRandom(col, row, state.rotationSeed) * 360;
+          break;
+        default:
+          break;
+      }
+      return (deg * Math.PI) / 180;
+    }
+
+    /**
+     * Computes rendered tile width & height while preserving the source image's native aspect ratio.
+     */
+    function getRenderedTileDimensions() {
+      const natW = Math.max(1, state.sourceWidth);
+      const natH = Math.max(1, state.sourceHeight);
+      const longEdge = Math.max(natW, natH);
+      const targetLongEdge = Math.max(4, state.tileSize);
+      const scaleFactor = targetLongEdge / longEdge;
+      return {
+        tileW: Math.max(2, natW * scaleFactor),
+        tileH: Math.max(2, natH * scaleFactor),
+        scaleFactor
+      };
+    }
+
+    /**
+     * Generates built-in crisp 128x128 sample sprites.
+     */
+    function loadSampleSprite(type) {
+      const temp = document.createElement('canvas');
+      temp.width = 128;
+      temp.height = 128;
+      const ctx = temp.getContext('2d');
+
+      if (type === 'gem') {
+        ctx.translate(64, 64);
+        ctx.fillStyle = '#0ea5e9';
+        ctx.beginPath();
+        ctx.moveTo(0, -52);
+        ctx.lineTo(48, 0);
+        ctx.lineTo(0, 52);
+        ctx.lineTo(-48, 0);
+        ctx.closePath();
+        ctx.fill();
+
+        ctx.fillStyle = '#38bdf8';
+        ctx.beginPath();
+        ctx.moveTo(0, -52);
+        ctx.lineTo(48, 0);
+        ctx.lineTo(0, 0);
+        ctx.closePath();
+        ctx.fill();
+
+        ctx.fillStyle = '#e0f2fe';
+        ctx.beginPath();
+        ctx.moveTo(0, -24);
+        ctx.lineTo(22, 0);
+        ctx.lineTo(0, 24);
+        ctx.lineTo(-22, 0);
+        ctx.closePath();
+        ctx.fill();
+        document.getElementById('fileNameLabel').textContent = 'Pixel Gem (128×128)';
+      } else if (type === 'leaf') {
+        ctx.translate(64, 64);
+        ctx.strokeStyle = '#059669';
+        ctx.lineWidth = 4;
+        for (let i = 0; i < 4; i++) {
+          ctx.save();
+          ctx.rotate((i * Math.PI) / 2);
+          ctx.fillStyle = i % 2 === 0 ? '#10b981' : '#34d399';
+          ctx.beginPath();
+          ctx.moveTo(0, -8);
+          ctx.quadraticCurveTo(28, -36, 0, -56);
+          ctx.quadraticCurveTo(-28, -36, 0, -8);
+          ctx.fill();
+          ctx.stroke();
+          ctx.restore();
+        }
+        ctx.fillStyle = '#fbbf24';
+        ctx.beginPath();
+        ctx.arc(0, 0, 10, 0, Math.PI * 2);
+        ctx.fill();
+        document.getElementById('fileNameLabel').textContent = 'Botanical Motif (128×128)';
+      } else {
+        // Geometric Crest (default)
+        ctx.translate(64, 64);
+        ctx.strokeStyle = '#0f172a';
+        ctx.lineWidth = 4;
+        ctx.fillStyle = '#6366f1';
+        ctx.beginPath();
+        ctx.roundRect(-44, -44, 88, 88, 16);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.fillStyle = '#38bdf8';
+        ctx.beginPath();
+        ctx.moveTo(0, -34);
+        ctx.lineTo(34, 0);
+        ctx.lineTo(0, 34);
+        ctx.lineTo(-34, 0);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath();
+        ctx.arc(0, 0, 12, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        document.getElementById('fileNameLabel').textContent = 'Geometric Crest (128×128)';
+      }
+
+      const dataUrl = temp.toDataURL('image/png');
+      const img = new Image();
+      img.onload = () => {
+        sourceImage = img;
+        state.sourceWidth = 128;
+        state.sourceHeight = 128;
+        spriteThumb.src = dataUrl;
+        document.getElementById('sourceDimensionsBadge').textContent = '128 × 128 px';
+        scheduleRender();
+      };
+      img.src = dataUrl;
+    }
+
+    /**
+     * Renders the seamless pattern onto the offscreen masterCanvas.
+     */
+    function renderMasterCanvas() {
+      const cw = state.canvasWidth;
+      const ch = state.canvasHeight;
+
+      if (masterCanvas.width !== cw || masterCanvas.height !== ch) {
+        masterCanvas.width = cw;
+        masterCanvas.height = ch;
+      }
+
+      mCtx.save();
+      mCtx.clearRect(0, 0, cw, ch);
+
+      if (!state.transparentBg) {
+        mCtx.fillStyle = state.bgColor;
+        mCtx.fillRect(0, 0, cw, ch);
+      }
+
+      mCtx.imageSmoothingEnabled = state.smoothing;
+      mCtx.imageSmoothingQuality = 'high';
+      mCtx.globalAlpha = Math.min(1, Math.max(0.01, state.tileOpacity / 100));
+
+      const { tileW, tileH, scaleFactor } = getRenderedTileDimensions();
+      const halfW = tileW / 2;
+      const halfH = tileH / 2;
+
+      const pitchX = Math.max(4, tileW + state.gapX);
+      const pitchY = Math.max(4, tileH + state.gapY);
+
+      const isDiamond = state.gridMode === 'diamond';
+      const rowStepY = isDiamond
+        ? Math.max(4, pitchY * (state.diamondAspect / 100))
+        : pitchY;
+      const staggerPx = isDiamond
+        ? pitchX * 0.5
+        : (state.brickShift / 100) * pitchX;
+
+      lastLayoutMetrics = { pitchX, pitchY, rowStepY, staggerPx, halfW, halfH };
+
+      const colsFloat = cw / pitchX;
+      const rowsFloat = ch / rowStepY;
+      const colsCount = Math.ceil(colsFloat);
+      const rowsCount = Math.ceil(rowsFloat);
+
+      // Update Top Status Bar & Export Button Readouts
+      const totalApprox = Math.round(colsFloat * rowsFloat);
+      document.getElementById('headerResolutionBadge').textContent = `${cw}×${ch}`;
+      document.getElementById('exportBtnText').textContent = `Export ${cw}×${ch} PNG`;
+      document.getElementById('gridCountStat').textContent =
+        `${colsFloat.toFixed(1).replace(/\.0$/, '')} × ${rowsFloat.toFixed(1).replace(/\.0$/, '')} (~${totalApprox.toLocaleString()})`;
+      document.getElementById('pitchStat').textContent =
+        `${Math.round(pitchX)}×${Math.round(rowStepY)} px`;
+      document.getElementById('pitchXReadout').textContent = `Pitch: ${Math.round(pitchX)}px`;
+      document.getElementById('pitchYReadout').textContent = `Pitch: ${Math.round(rowStepY)}px`;
+      document.getElementById('tileScalePct').textContent =
+        `${Math.round(tileW)}×${Math.round(tileH)} (${Math.round(scaleFactor * 100)}%)`;
+
+      updateSeamlessStatusUI(pitchX, rowStepY, isDiamond);
+
+      if (!sourceImage || !sourceImage.complete || sourceImage.naturalWidth === 0) {
+        mCtx.restore();
+        return;
+      }
+
+      const diagRadius = Math.hypot(tileW, tileH) / 2;
+      const startCol = -3;
+      const endCol = colsCount + 3;
+      const startRow = -3;
+      const endRow = rowsCount + 3;
+
+      for (let row = startRow; row <= endRow; row++) {
+        const isOddRow = (Math.abs(row) % 2) === 1;
+        const rowShift = isOddRow ? staggerPx : 0;
+        const baseCy = row * rowStepY + halfH + state.offsetY;
+
+        for (let col = startCol; col <= endCol; col++) {
+          const baseCx = col * pitchX + halfW + state.offsetX + rowShift;
+          const angleRad = getTileRotationRad(col, row);
+
+          if (
+            baseCx + diagRadius < 0 ||
+            baseCx - diagRadius > cw ||
+            baseCy + diagRadius < 0 ||
+            baseCy - diagRadius > ch
+          ) {
+            continue;
+          }
+          drawTile(baseCx, baseCy, tileW, tileH, halfW, halfH, angleRad);
+        }
+      }
+
+      mCtx.restore();
+    }
+
+    function drawTile(cx, cy, tileW, tileH, halfW, halfH, angleRad) {
+      mCtx.save();
+      mCtx.translate(cx, cy);
+      if (angleRad !== 0) {
+        mCtx.rotate(angleRad);
+      }
+      mCtx.drawImage(sourceImage, -halfW, -halfH, tileW, tileH);
+      mCtx.restore();
+    }
+
+    /**
+     * Checks whether pitchX and rowStepY divide cleanly into the active canvas dimensions.
+     */
+    function updateSeamlessStatusUI(pitchX, rowStepY, isDiamond) {
+      const card = document.getElementById('seamlessStatusCard');
+      const dot = document.getElementById('seamlessDot');
+      const title = document.getElementById('seamlessStatusTitle');
+      const desc = document.getElementById('seamlessStatusDesc');
+
+      const cw = state.canvasWidth;
+      const ch = state.canvasHeight;
+      const hasStagger = isDiamond || Math.abs(state.brickShift) > 0.01;
+      const effectiveRowUnit = hasStagger ? rowStepY * 2 : rowStepY;
+
+      const remX = Math.abs((cw / pitchX) - Math.round(cw / pitchX));
+      const remY = Math.abs((ch / effectiveRowUnit) - Math.round(ch / effectiveRowUnit));
+      const isExact = remX < 0.002 && remY < 0.002;
+
+      if (isExact) {
+        card.className = 'p-3 rounded-xl bg-emerald-950/35 border border-emerald-500/40 space-y-2 transition';
+        dot.className = 'w-2.5 h-2.5 rounded-full bg-emerald-400 shrink-0 mt-0.5';
+        title.className = 'text-xs font-semibold text-emerald-200 block';
+        title.textContent = `Exact Seamless Loop (${cw}×${ch})`;
+        desc.className = 'text-[10px] text-emerald-300/80 block';
+        desc.textContent = `${(cw / pitchX).toFixed(0)} cols × ${(ch / rowStepY).toFixed(0)} rows fit ${cw}×${ch}px with zero drift`;
+      } else {
+        card.className = 'p-3 rounded-xl bg-amber-950/35 border border-amber-500/40 space-y-2 transition';
+        dot.className = 'w-2.5 h-2.5 rounded-full bg-amber-400 shrink-0 mt-0.5';
+        title.className = 'text-xs font-semibold text-amber-200 block';
+        title.textContent = 'Fractional Boundary Remainder';
+        desc.className = 'text-[10px] text-amber-300/85 block';
+        desc.textContent = `${(cw / pitchX).toFixed(2)} cols × ${(ch / rowStepY).toFixed(2)} rows — click Snap or check 2×2 Seam`;
+      }
+    }
+
+    /**
+     * Finds the nearest integer divisor of canvasWidth and canvasHeight and adjusts gapX / gapY so the pattern tiles with zero seam drift.
+     */
+    function snapPitchToSeamless4096() {
+      const cw = state.canvasWidth;
+      const ch = state.canvasHeight;
+      const { tileW, tileH } = getRenderedTileDimensions();
+      const isDiamond = state.gridMode === 'diamond';
+      const hasStagger = isDiamond || Math.abs(state.brickShift) > 0.01;
+
+      const curPitchX = Math.max(4, tileW + state.gapX);
+      const countX = Math.max(1, Math.round(cw / curPitchX));
+      const targetPitchX = cw / countX;
+      const newGapX = Math.round(targetPitchX - tileW);
+
+      const targetTotalY = hasStagger ? ch / 2 : ch;
+      const curRowStepY = isDiamond
+        ? Math.max(4, (tileH + state.gapY) * (state.diamondAspect / 100))
+        : Math.max(4, tileH + state.gapY);
+      const countY = Math.max(1, Math.round(targetTotalY / curRowStepY));
+      const targetRowStepY = targetTotalY / countY;
+
+      const targetPitchY = isDiamond
+        ? targetRowStepY / (state.diamondAspect / 100)
+        : targetRowStepY;
+      const newGapY = Math.round(targetPitchY - tileH);
+
+      state.gapX = newGapX;
+      state.gapY = newGapY;
+      if (newGapX !== newGapY && state.linkSpacing) {
+        state.linkSpacing = false;
+        const linkBtn = document.getElementById('linkSpacingBtn');
+        linkBtn.className = 'px-2 py-0.5 rounded-md text-[11px] font-medium flex items-center gap-1 bg-studio-800 text-zinc-400 border border-studio-700 transition';
+        document.getElementById('linkLabel').textContent = 'Unlinked';
+      }
+
+      const gx = document.getElementById('gapXSlider');
+      const gy = document.getElementById('gapYSlider');
+      gx.value = Math.min(Math.max(newGapX, -512), 4096);
+      document.getElementById('gapXInput').value = newGapX;
+      gy.value = Math.min(Math.max(newGapY, -512), 4096);
+      document.getElementById('gapYInput').value = newGapY;
+
+      updateSliderVisualFill(gx);
+      updateSliderVisualFill(gy);
+      scheduleRender();
+      showToast(`Snapped spacing to ${newGapX}px × ${newGapY}px for exact ${cw}×${ch}px loop!`);
+    }
+
+    /**
+     * Draws the scaled view of masterCanvas (1x1, 2x2, or 3x3 tiled) inside the viewport-sized previewCanvas.
+     */
+    function drawPreviewViewport() {
+      const rect = viewportContainer.getBoundingClientRect();
+      const dpr = window.devicePixelRatio || 1;
+      const targetW = Math.max(1, Math.floor(rect.width * dpr));
+      const targetH = Math.max(1, Math.floor(rect.height * dpr));
+
+      if (previewCanvas.width !== targetW || previewCanvas.height !== targetH) {
+        previewCanvas.width = targetW;
+        previewCanvas.height = targetH;
+      }
+
+      const cw = state.canvasWidth;
+      const ch = state.canvasHeight;
+      const rep = state.repeatPreview;
+      const totalArtW = cw * rep;
+      const totalArtH = ch * rep;
+      const padding = 44;
+      const availW = Math.max(80, rect.width - padding);
+      const availH = Math.max(80, rect.height - padding);
+      const fitScale = Math.min(availW / totalArtW, availH / totalArtH);
+
+      if (state.zoomMode === 'fit') {
+        state.scale = fitScale;
+        state.panX = 0;
+        state.panY = 0;
+      }
+
+      pCtx.save();
+      pCtx.setTransform(1, 0, 0, 1, 0, 0);
+      pCtx.clearRect(0, 0, previewCanvas.width, previewCanvas.height);
+
+      // Compute full tiled matrix top-left in CSS pixels centered in viewport + pan offset
+      const tileW = cw * state.scale;
+      const tileH = ch * state.scale;
+      const totalW = tileW * rep;
+      const totalH = tileH * rep;
+      const originX = (rect.width - totalW) / 2 + state.panX;
+      const originY = (rect.height - totalH) / 2 + state.panY;
+
+      // Apply DPR scaling
+      pCtx.scale(dpr, dpr);
+
+      // Draw checkerboard backing inside tiled bounds if transparent background is active
+      if (state.transparentBg) {
+        drawArtboardChecker(pCtx, originX, originY, totalW, totalH);
+      }
+
+      // Drop shadow around the entire tiled matrix
+      pCtx.save();
+      pCtx.shadowColor = 'rgba(0, 0, 0, 0.72)';
+      pCtx.shadowBlur = 32;
+      pCtx.shadowOffsetY = 12;
+      pCtx.fillStyle = state.transparentBg ? 'rgba(255,255,255,0.01)' : state.bgColor;
+      pCtx.fillRect(originX, originY, totalW, totalH);
+      pCtx.restore();
+
+      // Blit offscreen master canvas across rep x rep grid
+      pCtx.imageSmoothingEnabled = state.scale < 1;
+      pCtx.imageSmoothingQuality = 'high';
+      for (let ry = 0; ry < rep; ry++) {
+        for (let rx = 0; rx < rep; rx++) {
+          const tx = originX + rx * tileW;
+          const ty = originY + ry * tileH;
+          pCtx.drawImage(masterCanvas, tx, ty, tileW, tileH);
+
+          // Optional Lattice Grid Overlay inside each tile
+          if (state.showGuides) {
+            drawGridGuidesOverlay(pCtx, tx, ty, tileW, tileH, state.scale);
+          }
+        }
+      }
+
+      // Crisp outer border
+      pCtx.strokeStyle = 'rgba(148, 163, 184, 0.5)';
+      pCtx.lineWidth = 1;
+      pCtx.strokeRect(originX, originY, totalW, totalH);
+
+      // Draw Seam Boundary Lines & 4-Corner Junction Reticle in 2x2 or 3x3 mode
+      if (rep > 1 && state.showSeamLines) {
+        pCtx.save();
+        pCtx.strokeStyle = 'rgba(245, 158, 11, 0.85)';
+        pCtx.lineWidth = 1.5;
+        pCtx.setLineDash([8, 6]);
+
+        for (let i = 1; i < rep; i++) {
+          const sx = originX + i * tileW;
+          const sy = originY + i * tileH;
+          pCtx.beginPath();
+          pCtx.moveTo(sx, originY);
+          pCtx.lineTo(sx, originY + totalH);
+          pCtx.moveTo(originX, sy);
+          pCtx.lineTo(originX + totalW, sy);
+          pCtx.stroke();
+        }
+
+        // Highlight the primary 4-corner junction with a target reticle & badge
+        const jx = originX + tileW;
+        const jy = originY + tileH;
+        pCtx.setLineDash([]);
+        pCtx.strokeStyle = '#fbbf24';
+        pCtx.lineWidth = 2;
+        pCtx.beginPath();
+        pCtx.arc(jx, jy, 18, 0, Math.PI * 2);
+        pCtx.stroke();
+
+        // Corner pill label
+        pCtx.fillStyle = 'rgba(15, 23, 42, 0.88)';
+        pCtx.beginPath();
+        pCtx.roundRect(jx + 24, jy - 12, 116, 24, 6);
+        pCtx.fill();
+        pCtx.strokeStyle = 'rgba(251, 191, 36, 0.6)';
+        pCtx.lineWidth = 1;
+        pCtx.stroke();
+        pCtx.fillStyle = '#fde68a';
+        pCtx.font = '600 11px Inter, sans-serif';
+        pCtx.fillText('4-Corner Seam', jx + 34, jy + 4);
+        pCtx.restore();
+      }
+
+      pCtx.restore();
+
+      // Update zoom pill & button highlights
+      const pct = Math.round(state.scale * 100);
+      const modeTag = rep === 1 ? '' : ` · ${rep}×${rep} Tiled`;
+      document.getElementById('zoomReadout').textContent =
+        (state.zoomMode === 'fit' ? `Fit (${pct}%)` : `${pct}%`) + modeTag;
+
+      document.querySelectorAll('.zoom-btn').forEach(btn => {
+        const z = btn.dataset.zoom;
+        const isActive = (z === 'fit' && state.zoomMode === 'fit') ||
+          (z !== 'fit' && state.zoomMode !== 'fit' && Math.abs(parseFloat(z) - state.scale) < 0.01);
+        btn.className = isActive
+          ? 'zoom-btn px-2 py-1 rounded-md text-xs font-mono bg-sky-500 text-slate-950 font-semibold border border-sky-400 transition'
+          : 'zoom-btn px-2 py-1 rounded-md text-xs font-mono bg-studio-800 hover:bg-studio-700 text-zinc-300 border border-studio-700 transition';
+      });
+
+      document.querySelectorAll('.repeat-btn').forEach(btn => {
+        const r = parseInt(btn.dataset.repeat, 10);
+        btn.className = (r === state.repeatPreview)
+          ? 'repeat-btn px-2 py-1 rounded-md text-xs font-mono bg-sky-500 text-slate-950 font-semibold transition'
+          : 'repeat-btn px-2 py-1 rounded-md text-xs font-mono text-zinc-300 hover:text-white transition';
+      });
+    }
+
+    function drawArtboardChecker(ctx, x, y, w, h) {
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(x, y, w, h);
+      ctx.clip();
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(x, y, w, h);
+      const sq = 12;
+      ctx.fillStyle = '#e2e8f0';
+      const cols = Math.ceil(w / sq);
+      const rows = Math.ceil(h / sq);
+      for (let r = 0; r < rows; r++) {
+        for (let c = (r % 2); c < cols; c += 2) {
+          ctx.fillRect(x + c * sq, y + r * sq, sq, sq);
+        }
+      }
+      ctx.restore();
+    }
+
+    function drawGridGuidesOverlay(ctx, originX, originY, scaledW, scaledH, scale) {
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(originX, originY, scaledW, scaledH);
+      ctx.clip();
+
+      // Center axes
+      ctx.strokeStyle = 'rgba(56, 189, 248, 0.7)';
+      ctx.lineWidth = 1.5;
+      ctx.setLineDash([6, 4]);
+      ctx.beginPath();
+      ctx.moveTo(originX + scaledW / 2, originY);
+      ctx.lineTo(originX + scaledW / 2, originY + scaledH);
+      ctx.moveTo(originX, originY + scaledH / 2);
+      ctx.lineTo(originX + scaledW, originY + scaledH / 2);
+      ctx.stroke();
+
+      // Draw lattice cell lines if cells are reasonably large on screen (> 12px)
+      const { pitchX, rowStepY, staggerPx, halfW, halfH } = lastLayoutMetrics;
+      const cellW = pitchX * scale;
+      const cellH = rowStepY * scale;
+
+      if (cellW >= 12 && cellH >= 12) {
+        ctx.strokeStyle = 'rgba(99, 102, 241, 0.35)';
+        ctx.lineWidth = 1;
+        ctx.setLineDash([]);
+
+        const offX = (state.offsetX + (halfW || 0)) * scale;
+        const offY = (state.offsetY + (halfH || 0)) * scale;
+
+        if (state.gridMode === 'diamond') {
+          const rows = Math.ceil(scaledH / cellH) + 2;
+          const cols = Math.ceil(scaledW / cellW) + 2;
+          for (let r = -1; r < rows; r++) {
+            const cy = originY + offY + r * cellH;
+            const shift = (Math.abs(r) % 2 === 1) ? staggerPx * scale : 0;
+            for (let c = -1; c < cols; c++) {
+              const cx = originX + offX + c * cellW + shift;
+              ctx.beginPath();
+              ctx.moveTo(cx, cy - cellH);
+              ctx.lineTo(cx + cellW / 2, cy);
+              ctx.lineTo(cx, cy + cellH);
+              ctx.lineTo(cx - cellW / 2, cy);
+              ctx.closePath();
+              ctx.stroke();
+            }
+          }
+        } else {
+          for (let x = originX + (offX % cellW); x < originX + scaledW; x += cellW) {
+            ctx.beginPath();
+            ctx.moveTo(x, originY);
+            ctx.lineTo(x, originY + scaledH);
+            ctx.stroke();
+          }
+          for (let y = originY + (offY % cellH); y < originY + scaledH; y += cellH) {
+            ctx.beginPath();
+            ctx.moveTo(originX, y);
+            ctx.lineTo(originX + scaledW, y);
+            ctx.stroke();
+          }
+        }
+      }
+      ctx.restore();
+    }
+
+    let toastTimer = null;
+    function showToast(msg) {
+      const toast = document.getElementById('toast');
+      document.getElementById('toastMessage').textContent = msg;
+      toast.classList.remove('opacity-0', 'translate-y-2');
+      toast.classList.add('opacity-100', 'translate-y-0');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        toast.classList.add('opacity-0', 'translate-y-2');
+        toast.classList.remove('opacity-100', 'translate-y-0');
+      }, 2400);
+    }
+
+    function handleImageFile(file) {
+      if (!file || !file.type.startsWith('image/')) {
+        showToast('Please select a valid image file (PNG, SVG, JPG, WebP)');
+        return;
+      }
+
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        const img = new Image();
+        img.onload = () => {
+          sourceImage = img;
+          const natW = img.naturalWidth || img.width || 128;
+          const natH = img.naturalHeight || img.height || 128;
+          state.sourceWidth = natW;
+          state.sourceHeight = natH;
+
+          // Automatically adopt native size (clamped to current canvas max edge) so any image size renders cleanly on load
+          const maxCanvasDim = Math.max(state.canvasWidth, state.canvasHeight);
+          const initialSize = Math.min(Math.max(natW, natH), maxCanvasDim);
+          state.tileSize = initialSize;
+          const slider = document.getElementById('tileSizeSlider');
+          slider.value = initialSize;
+          document.getElementById('tileSizeInput').value = initialSize;
+          updateSliderVisualFill(slider);
+
+          spriteThumb.src = e.target.result;
+          document.getElementById('fileNameLabel').textContent = file.name;
+          document.getElementById('sourceDimensionsBadge').textContent =
+            `${natW} × ${natH} px`;
+          scheduleRender();
+          showToast(`Loaded "${file.name}" (${natW}×${natH} px)`);
+        };
+        img.src = e.target.result;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    /**
+     * Updates the master canvas resolution and syncs inputs & viewport.
+     */
+    function setCanvasResolution(newW, newH) {
+      const clampedW = Math.min(Math.max(Math.round(newW) || 64, 64), 8192);
+      const clampedH = Math.min(Math.max(Math.round(newH) || 64, 64), 8192);
+      state.canvasWidth = clampedW;
+      state.canvasHeight = clampedH;
+      document.getElementById('canvasWidthInput').value = clampedW;
+      document.getElementById('canvasHeightInput').value = clampedH;
+      state.zoomMode = 'fit';
+      scheduleRender();
+    }
+
+    document.getElementById('canvasWidthInput').addEventListener('change', (e) => {
+      const w = parseInt(e.target.value, 10);
+      if (isNaN(w)) return;
+      const h = state.linkCanvasRes ? w : state.canvasHeight;
+      setCanvasResolution(w, h);
+    });
+
+    document.getElementById('canvasHeightInput').addEventListener('change', (e) => {
+      const h = parseInt(e.target.value, 10);
+      if (isNaN(h)) return;
+      const w = state.linkCanvasRes ? h : state.canvasWidth;
+      setCanvasResolution(w, h);
+    });
+
+    document.getElementById('linkCanvasResBtn').addEventListener('click', () => {
+      state.linkCanvasRes = !state.linkCanvasRes;
+      const btn = document.getElementById('linkCanvasResBtn');
+      const label = document.getElementById('linkCanvasResLabel');
+      if (state.linkCanvasRes) {
+        btn.className = 'px-2 py-0.5 rounded-md text-[10px] font-medium flex items-center gap-1 bg-sky-500/20 text-sky-300 border border-sky-400/40 transition';
+        label.textContent = '1:1 Locked';
+        setCanvasResolution(state.canvasWidth, state.canvasWidth);
+      } else {
+        btn.className = 'px-2 py-0.5 rounded-md text-[10px] font-medium flex items-center gap-1 bg-studio-800 text-zinc-400 border border-studio-700 transition';
+        label.textContent = 'Free W×H';
+      }
+    });
+
+    document.getElementById('swapCanvasResBtn').addEventListener('click', () => {
+      if (state.linkCanvasRes && state.canvasWidth !== state.canvasHeight) {
+        state.linkCanvasRes = false;
+      }
+      setCanvasResolution(state.canvasHeight, state.canvasWidth);
+      showToast(`Swapped canvas to ${state.canvasWidth}×${state.canvasHeight} px`);
+    });
+
+    document.querySelectorAll('.canvas-preset').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const w = parseInt(btn.dataset.cw, 10);
+        const h = parseInt(btn.dataset.ch, 10);
+        if (w !== h && state.linkCanvasRes) {
+          state.linkCanvasRes = false;
+          document.getElementById('linkCanvasResBtn').className = 'px-2 py-0.5 rounded-md text-[10px] font-medium flex items-center gap-1 bg-studio-800 text-zinc-400 border border-studio-700 transition';
+          document.getElementById('linkCanvasResLabel').textContent = 'Free W×H';
+        }
+        setCanvasResolution(w, h);
+        showToast(`Canvas resolution set to ${w}×${h} px`);
+      });
+    });
+
+    /**
+     * Binds a range slider and numeric input box together and updates slider track fill.
+     */
+    function bindControlPair(sliderId, inputId, stateKey, onChangeCallback) {
+      const slider = document.getElementById(sliderId);
+      const input = document.getElementById(inputId);
+
+      slider.addEventListener('input', () => {
+        const val = parseFloat(slider.value);
+        input.value = val;
+        state[stateKey] = val;
+        updateSliderVisualFill(slider);
+        if (onChangeCallback) onChangeCallback(val);
+        scheduleRender();
+      });
+
+      input.addEventListener('input', () => {
+        const val = parseFloat(input.value);
+        if (isNaN(val)) return;
+        slider.value = Math.min(Math.max(val, parseFloat(slider.min)), parseFloat(slider.max));
+        state[stateKey] = val;
+        updateSliderVisualFill(slider);
+        if (onChangeCallback) onChangeCallback(val);
+        scheduleRender();
+      });
+    }
+
+    // Bind All Sliders + Numeric Inputs
+    bindControlPair('tileSizeSlider', 'tileSizeInput', 'tileSize');
+    bindControlPair('rotationSlider', 'rotationInput', 'rotation');
+    bindControlPair('opacitySlider', 'opacityInput', 'tileOpacity');
+    bindControlPair('diamondRatioSlider', 'diamondRatioInput', 'diamondAspect');
+    bindControlPair('brickSlider', 'brickInput', 'brickShift');
+    bindControlPair('offsetXSlider', 'offsetXInput', 'offsetX');
+    bindControlPair('offsetYSlider', 'offsetYInput', 'offsetY');
+
+    bindControlPair('gapXSlider', 'gapXInput', 'gapX', (val) => {
+      if (state.linkSpacing) {
+        state.gapY = val;
+        const gapYSlider = document.getElementById('gapYSlider');
+        gapYSlider.value = Math.min(Math.max(val, -512), 4096);
+        document.getElementById('gapYInput').value = val;
+        updateSliderVisualFill(gapYSlider);
+      }
+    });
+
+    bindControlPair('gapYSlider', 'gapYInput', 'gapY', (val) => {
+      if (state.linkSpacing) {
+        state.gapX = val;
+        const gapXSlider = document.getElementById('gapXSlider');
+        gapXSlider.value = Math.min(Math.max(val, -512), 4096);
+        document.getElementById('gapXInput').value = val;
+        updateSliderVisualFill(gapXSlider);
+      }
+    });
+
+    // Grid Mode Switcher (Square Grid vs Diamond Grid)
+    function setGridMode(mode) {
+      state.gridMode = mode;
+      const sqBtn = document.getElementById('modeSquareBtn');
+      const diaBtn = document.getElementById('modeDiamondBtn');
+      const diaPanel = document.getElementById('diamondOptionsPanel');
+      const brickGroup = document.getElementById('brickControlGroup');
+
+      if (mode === 'diamond') {
+        diaBtn.className = 'py-2 px-3 rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 bg-sky-500 text-slate-950 shadow transition';
+        sqBtn.className = 'py-2 px-3 rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 text-zinc-300 hover:text-white hover:bg-studio-800/70 transition';
+        diaPanel.classList.remove('hidden');
+        brickGroup.classList.add('opacity-40', 'pointer-events-none');
+      } else {
+        sqBtn.className = 'py-2 px-3 rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 bg-sky-500 text-slate-950 shadow transition';
+        diaBtn.className = 'py-2 px-3 rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 text-zinc-300 hover:text-white hover:bg-studio-800/70 transition';
+        diaPanel.classList.add('hidden');
+        brickGroup.classList.remove('opacity-40', 'pointer-events-none');
+      }
+      scheduleRender();
+    }
+
+    document.getElementById('modeSquareBtn').addEventListener('click', () => setGridMode('square'));
+    document.getElementById('modeDiamondBtn').addEventListener('click', () => setGridMode('diamond'));
+
+    document.getElementById('diamondAlignRotateToggle').addEventListener('change', (e) => {
+      state.diamondAlignRotate = e.target.checked;
+      scheduleRender();
+    });
+
+    // Link X/Y Spacing Toggle
+    document.getElementById('linkSpacingBtn').addEventListener('click', () => {
+      state.linkSpacing = !state.linkSpacing;
+      const btn = document.getElementById('linkSpacingBtn');
+      const label = document.getElementById('linkLabel');
+      if (state.linkSpacing) {
+        state.gapY = state.gapX;
+        const gapYSlider = document.getElementById('gapYSlider');
+        gapYSlider.value = Math.min(Math.max(state.gapX, -512), 4096);
+        document.getElementById('gapYInput').value = state.gapX;
+        updateSliderVisualFill(gapYSlider);
+        btn.className = 'px-2 py-0.5 rounded-md text-[11px] font-medium flex items-center gap-1 bg-sky-500/20 text-sky-300 border border-sky-400/40 transition';
+        label.textContent = 'Linked X/Y';
+        scheduleRender();
+      } else {
+        btn.className = 'px-2 py-0.5 rounded-md text-[11px] font-medium flex items-center gap-1 bg-studio-800 text-zinc-400 border border-studio-700 transition';
+        label.textContent = 'Unlinked';
+      }
+    });
+
+    // Preset Buttons
+    document.getElementById('nativeSizePresetBtn').addEventListener('click', () => {
+      const maxCanvasDim = Math.max(state.canvasWidth, state.canvasHeight);
+      const nativeLongEdge = Math.min(Math.max(state.sourceWidth, state.sourceHeight), maxCanvasDim);
+      state.tileSize = nativeLongEdge;
+      const slider = document.getElementById('tileSizeSlider');
+      slider.value = nativeLongEdge;
+      document.getElementById('tileSizeInput').value = nativeLongEdge;
+      updateSliderVisualFill(slider);
+      scheduleRender();
+      showToast(`Reset to native size (${state.sourceWidth}×${state.sourceHeight} px)`);
+    });
+
+    document.querySelectorAll('.size-preset').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const s = parseInt(btn.dataset.size, 10);
+        state.tileSize = s;
+        const slider = document.getElementById('tileSizeSlider');
+        slider.value = s;
+        document.getElementById('tileSizeInput').value = s;
+        updateSliderVisualFill(slider);
+        scheduleRender();
+      });
+    });
+
+    document.querySelectorAll('.gap-preset').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const g = parseInt(btn.dataset.gap, 10);
+        state.gapX = g;
+        const gx = document.getElementById('gapXSlider');
+        gx.value = g;
+        document.getElementById('gapXInput').value = g;
+        updateSliderVisualFill(gx);
+
+        if (state.linkSpacing) {
+          state.gapY = g;
+          const gy = document.getElementById('gapYSlider');
+          gy.value = g;
+          document.getElementById('gapYInput').value = g;
+          updateSliderVisualFill(gy);
+        }
+        scheduleRender();
+      });
+    });
+
+    document.querySelectorAll('.rot-preset').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const r = parseInt(btn.dataset.rot, 10);
+        state.rotation = r;
+        const slider = document.getElementById('rotationSlider');
+        slider.value = r;
+        document.getElementById('rotationInput').value = r;
+        updateSliderVisualFill(slider);
+        scheduleRender();
+      });
+    });
+
+    // Rotation Mode & Seed
+    document.getElementById('rotationMode').addEventListener('change', (e) => {
+      state.rotationMode = e.target.value;
+      const reseedBtn = document.getElementById('reseedBtn');
+      if (state.rotationMode.startsWith('random')) {
+        reseedBtn.classList.remove('hidden');
+      } else {
+        reseedBtn.classList.add('hidden');
+      }
+      scheduleRender();
+    });
+
+    document.getElementById('reseedBtn').addEventListener('click', () => {
+      state.rotationSeed = Math.floor(Math.random() * 100000);
+      scheduleRender();
+    });
+
+    // Canvas Options Toggles & Swatches
+    document.getElementById('smoothingToggle').addEventListener('change', (e) => {
+      state.smoothing = e.target.checked;
+      scheduleRender();
+    });
+
+    document.getElementById('bgColorPicker').addEventListener('input', (e) => {
+      state.bgColor = e.target.value;
+      state.transparentBg = false;
+      document.getElementById('bgHexLabel').textContent = state.bgColor.toUpperCase();
+      scheduleRender();
+    });
+
+    document.querySelectorAll('.bg-swatch').forEach(swatch => {
+      swatch.addEventListener('click', () => {
+        const bg = swatch.dataset.bg;
+        if (bg === 'transparent') {
+          state.transparentBg = true;
+          document.getElementById('bgHexLabel').textContent = 'Transparent Alpha';
+        } else {
+          state.transparentBg = false;
+          state.bgColor = bg;
+          document.getElementById('bgColorPicker').value = bg;
+          document.getElementById('bgHexLabel').textContent = bg.toUpperCase();
+        }
+        scheduleRender();
+      });
+    });
+
+    // Grid Overlay Toggle
+    document.getElementById('toggleGuidesBtn').addEventListener('click', () => {
+      state.showGuides = !state.showGuides;
+      const btn = document.getElementById('toggleGuidesBtn');
+      if (state.showGuides) {
+        btn.classList.add('border-sky-400', 'text-sky-300');
+      } else {
+        btn.classList.remove('border-sky-400', 'text-sky-300');
+      }
+      drawPreviewViewport();
+    });
+
+    // Tile Repeat Preview Switcher (1x1, 2x2 Seam Test, 3x3 Infinite)
+    function setRepeatPreviewMode(rep) {
+      state.repeatPreview = rep;
+      if (rep > 1) {
+        state.showSeamLines = true;
+        document.getElementById('toggleSeamLinesBtn').classList.add('border-amber-400', 'text-amber-300');
+      }
+      state.zoomMode = 'fit';
+      drawPreviewViewport();
+    }
+
+    document.querySelectorAll('.repeat-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        setRepeatPreviewMode(parseInt(btn.dataset.repeat, 10));
+      });
+    });
+
+    document.getElementById('sidebarSeamPreviewBtn').addEventListener('click', () => {
+      setRepeatPreviewMode(state.repeatPreview === 2 ? 1 : 2);
+    });
+
+    document.getElementById('snapSeamlessBtn').addEventListener('click', snapPitchToSeamless4096);
+
+    // Toggle Seam Boundary Lines
+    document.getElementById('toggleSeamLinesBtn').addEventListener('click', () => {
+      state.showSeamLines = !state.showSeamLines;
+      const btn = document.getElementById('toggleSeamLinesBtn');
+      if (state.showSeamLines) {
+        btn.classList.add('border-amber-400', 'text-amber-300');
+      } else {
+        btn.classList.remove('border-amber-400', 'text-amber-300');
+      }
+      if (state.repeatPreview === 1 && state.showSeamLines) {
+        setRepeatPreviewMode(2);
+      } else {
+        drawPreviewViewport();
+      }
+    });
+
+    // One-Click "Inspect Seam" Button: switches to 2x2 Seam mode and centers camera at 75% zoom on the 4-corner junction
+    document.getElementById('inspectSeamBtn').addEventListener('click', () => {
+      if (state.repeatPreview === 1) {
+        state.repeatPreview = 2;
+      }
+      state.showSeamLines = true;
+      document.getElementById('toggleSeamLinesBtn').classList.add('border-amber-400', 'text-amber-300');
+
+      const inspectScale = 0.75;
+      state.zoomMode = 'custom';
+      state.scale = inspectScale;
+      // Center the primary 4-corner junction (at canvasWidth, canvasHeight) inside the viewport
+      const shiftFromCenterX = ((state.repeatPreview / 2) - 1) * state.canvasWidth * inspectScale;
+      const shiftFromCenterY = ((state.repeatPreview / 2) - 1) * state.canvasHeight * inspectScale;
+      state.panX = shiftFromCenterX;
+      state.panY = shiftFromCenterY;
+
+      drawPreviewViewport();
+      showToast('Zoomed to 4-corner seam intersection (75%)');
+    });
+
+    // Upload & Sample Sprite Listeners
+    dropZone.addEventListener('click', (e) => {
+      if (e.target.closest('.sample-btn')) return;
+      imageUpload.click();
+    });
+
+    document.querySelectorAll('.sample-btn').forEach(btn => {
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        loadSampleSprite(btn.dataset.sample);
+      });
+    });
+
+    imageUpload.addEventListener('change', (e) => {
+      if (e.target.files && e.target.files[0]) {
+        handleImageFile(e.target.files[0]);
+      }
+    });
+
+    dropZone.addEventListener('dragover', (e) => {
+      e.preventDefault();
+      dropZone.classList.add('border-sky-400', 'bg-studio-800');
+    });
+
+    dropZone.addEventListener('dragleave', () => {
+      dropZone.classList.remove('border-sky-400', 'bg-studio-800');
+    });
+
+    dropZone.addEventListener('drop', (e) => {
+      e.preventDefault();
+      dropZone.classList.remove('border-sky-400', 'bg-studio-800');
+      if (e.dataTransfer.files && e.dataTransfer.files[0]) {
+        handleImageFile(e.dataTransfer.files[0]);
+      }
+    });
+
+    // Viewport Zoom Buttons
+    document.querySelectorAll('.zoom-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const z = btn.dataset.zoom;
+        if (z === 'fit') {
+          state.zoomMode = 'fit';
+        } else {
+          state.zoomMode = 'custom';
+          state.scale = parseFloat(z);
+          state.panX = 0;
+          state.panY = 0;
+        }
+        drawPreviewViewport();
+      });
+    });
+
+    // Mouse Wheel Zoom Toward Cursor
+    viewportContainer.addEventListener('wheel', (e) => {
+      e.preventDefault();
+      const rect = viewportContainer.getBoundingClientRect();
+      const mouseX = e.clientX - rect.left;
+      const mouseY = e.clientY - rect.top;
+
+      const rep = state.repeatPreview;
+      const totalArtW = state.canvasWidth * rep;
+      const totalArtH = state.canvasHeight * rep;
+      const oldScale = state.scale;
+      const zoomFactor = e.deltaY < 0 ? 1.16 : 0.86;
+      const newScale = Math.min(Math.max(oldScale * zoomFactor, 0.04), 4.0);
+
+      const oldScaledW = totalArtW * oldScale;
+      const oldScaledH = totalArtH * oldScale;
+      const oldOriginX = (rect.width - oldScaledW) / 2 + state.panX;
+      const oldOriginY = (rect.height - oldScaledH) / 2 + state.panY;
+
+      const artX = (mouseX - oldOriginX) / oldScale;
+      const artY = (mouseY - oldOriginY) / oldScale;
+
+      const newScaledW = totalArtW * newScale;
+      const newScaledH = totalArtH * newScale;
+      const newOriginX = mouseX - artX * newScale;
+      const newOriginY = mouseY - artY * newScale;
+
+      state.zoomMode = 'custom';
+      state.scale = newScale;
+      state.panX = newOriginX - (rect.width - newScaledW) / 2;
+      state.panY = newOriginY - (rect.height - newScaledH) / 2;
+
+      drawPreviewViewport();
+    }, { passive: false });
+
+    // Mouse & Touch Drag to Pan
+    viewportContainer.addEventListener('pointerdown', (e) => {
+      if (e.button !== 0) return;
+      state.isDragging = true;
+      state.dragStartX = e.clientX - state.panX;
+      state.dragStartY = e.clientY - state.panY;
+      viewportContainer.setPointerCapture(e.pointerId);
+    });
+
+    viewportContainer.addEventListener('pointermove', (e) => {
+      if (!state.isDragging) return;
+      state.zoomMode = 'custom';
+      state.panX = e.clientX - state.dragStartX;
+      state.panY = e.clientY - state.dragStartY;
+      drawPreviewViewport();
+    });
+
+    viewportContainer.addEventListener('pointerup', (e) => {
+      state.isDragging = false;
+      viewportContainer.releasePointerCapture(e.pointerId);
+    });
+
+    // Reset Defaults Button
+    document.getElementById('resetBtn').addEventListener('click', () => {
+      state.canvasWidth = DEFAULT_CANVAS_SIZE;
+      state.canvasHeight = DEFAULT_CANVAS_SIZE;
+      state.linkCanvasRes = true;
+      state.repeatPreview = 1;
+      state.showSeamLines = true;
+      state.gridMode = 'square';
+      state.diamondAlignRotate = false;
+      state.diamondAspect = 50;
+      state.tileSize = 128;
+      state.gapX = 0;
+      state.gapY = 0;
+      state.linkSpacing = true;
+      state.rotation = 0;
+      state.rotationMode = 'uniform';
+      state.brickShift = 0;
+      state.offsetX = 0;
+      state.offsetY = 0;
+      state.tileOpacity = 100;
+      state.seamlessWrap = false;
+      state.smoothing = true;
+      state.bgColor = '#ffffff';
+      state.transparentBg = false;
+      state.zoomMode = 'fit';
+
+      // Sync UI inputs
+      document.getElementById('canvasWidthInput').value = DEFAULT_CANVAS_SIZE;
+      document.getElementById('canvasHeightInput').value = DEFAULT_CANVAS_SIZE;
+      document.getElementById('linkCanvasResBtn').className = 'px-2 py-0.5 rounded-md text-[10px] font-medium flex items-center gap-1 bg-sky-500/20 text-sky-300 border border-sky-400/40 transition';
+      document.getElementById('linkCanvasResLabel').textContent = '1:1 Locked';
+      document.getElementById('diamondAlignRotateToggle').checked = false;
+      document.getElementById('diamondRatioSlider').value = 50;
+      document.getElementById('diamondRatioInput').value = 50;
+      document.getElementById('tileSizeSlider').value = 128;
+      document.getElementById('tileSizeInput').value = 128;
+      document.getElementById('gapXSlider').value = 0;
+      document.getElementById('gapXInput').value = 0;
+      document.getElementById('gapYSlider').value = 0;
+      document.getElementById('gapYInput').value = 0;
+      document.getElementById('rotationSlider').value = 0;
+      document.getElementById('rotationInput').value = 0;
+      document.getElementById('rotationMode').value = 'uniform';
+      document.getElementById('reseedBtn').classList.add('hidden');
+      document.getElementById('brickSlider').value = 0;
+      document.getElementById('brickInput').value = 0;
+      document.getElementById('offsetXSlider').value = 0;
+      document.getElementById('offsetXInput').value = 0;
+      document.getElementById('offsetYSlider').value = 0;
+      document.getElementById('offsetYInput').value = 0;
+      document.getElementById('opacitySlider').value = 100;
+      document.getElementById('opacityInput').value = 100;
+      document.getElementById('smoothingToggle').checked = true;
+      document.getElementById('bgColorPicker').value = '#ffffff';
+      document.getElementById('bgHexLabel').textContent = '#FFFFFF (Pure White)';
+
+      const linkBtn = document.getElementById('linkSpacingBtn');
+      linkBtn.className = 'px-2 py-0.5 rounded-md text-[11px] font-medium flex items-center gap-1 bg-sky-500/20 text-sky-300 border border-sky-400/40 transition';
+      document.getElementById('linkLabel').textContent = 'Linked X/Y';
+
+      setGridMode('square');
+      refreshAllSliderFills();
+      scheduleRender();
+      showToast('All settings reset to defaults');
+    });
+
+    // Export Full Resolution PNG from Offscreen Master Canvas
+    document.getElementById('exportBtn').addEventListener('click', () => {
+      const btnText = document.getElementById('exportBtnText');
+      const cw = state.canvasWidth;
+      const ch = state.canvasHeight;
+      btnText.textContent = `Encoding ${cw}×${ch} PNG...`;
+
+      setTimeout(() => {
+        try {
+          masterCanvas.toBlob((blob) => {
+            if (!blob) {
+              showToast('Export failed — please try again');
+              btnText.textContent = `Export ${cw}×${ch} PNG`;
+              return;
+            }
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement('a');
+            const timestamp = new Date().toISOString().slice(0, 19).replace(/[:T]/g, '-');
+            link.download = `seamless-${state.gridMode}-${cw}x${ch}-${timestamp}.png`;
+            link.href = url;
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            setTimeout(() => URL.revokeObjectURL(url), 5000);
+
+            btnText.textContent = `Export ${cw}×${ch} PNG`;
+            showToast(`Exported ${cw}×${ch} PNG successfully!`);
+          }, 'image/png');
+        } catch (err) {
+          console.error(err);
+          btnText.textContent = `Export ${cw}×${ch} PNG`;
+          showToast('Error exporting PNG');
+        }
+      }, 30);
+    });
+
+    window.addEventListener('resize', () => {
+      drawPreviewViewport();
+    });
+
+    window.onload = () => {
+      refreshAllSliderFills();
+      loadSampleSprite('crest');
+    };
+  </script>
+</body>
+</html>
